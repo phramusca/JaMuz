@@ -67,7 +67,7 @@ public class SlskdDocker {
     /**
      * Default tag when {@code slsk.docker.image.tag} is missing from {@code Slsk.properties}.
      */
-    public static final String DEFAULT_DOCKER_IMAGE_TAG = "0.24.5";
+    public static final String DEFAULT_DOCKER_IMAGE_TAG = "0.26.0";
 
     private static final String CONTAINER_NAME = "jamuz-slskd";
     private final boolean SLSKD_SWAGGER;
