@@ -67,6 +67,8 @@ public class SlskdDocker {
     /**
      * Default tag when {@code slsk.docker.image.tag} is missing from {@code Slsk.properties}.
      */
+    //FIXME: Check slskd 0.26.0 this works (was 0.24.5)
+    //FIXME: Offer to use existing slskd instance (to manage it via portainer as others)
     public static final String DEFAULT_DOCKER_IMAGE_TAG = "0.26.0";
 
     private static final String CONTAINER_NAME = "jamuz-slskd";
@@ -267,6 +269,9 @@ public class SlskdDocker {
         createAndStartContainer();
     }
 
+    //FIXME slskd: need to control the slskd cache folder 
+    //as it seems to use the first one used always (I moved JaMuz but slskd is still using the previous one)
+    
     private void createAndStartContainer() {
         pullImageIfAbsent();
         CreateContainerResponse container
