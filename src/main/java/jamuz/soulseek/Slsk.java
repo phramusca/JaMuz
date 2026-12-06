@@ -17,6 +17,7 @@
 package jamuz.soulseek;
 
 import jamuz.Jamuz;
+import jamuz.Options;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,7 +53,11 @@ public class Slsk {
      * @throws jamuz.soulseek.SlskdClient.ServerException
      */
     public Slsk() throws IOException, SlskdClient.ServerException {
-        slskdClient = new SlskdClient();
+        Options options = new Options(Jamuz.getFile("Slsk.properties").getAbsolutePath());
+        if (!options.read()) {
+            throw new IOException("Could not read Slsk.properties");
+        }
+        slskdClient = SlskdClient.fromOptions(options);
 
         String extensions = Jamuz.getMachine().getOptionValue("files.audio");
         allowedExtensions = extensions != null ? Arrays.asList(extensions.split(",")) : new ArrayList<>();

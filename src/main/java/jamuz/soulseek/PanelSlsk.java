@@ -75,6 +75,7 @@ public class PanelSlsk extends javax.swing.JPanel {
     private final TableColumnModel columnModelDownload;
     private ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private java.awt.Frame parent;
+    private String lastCopyError;
 
     /**
      * Avoid unbounded growth of the log window (can freeze the GUI).
@@ -153,8 +154,10 @@ public class PanelSlsk extends javax.swing.JPanel {
         // Get options
         if (readOptions()) {
             boolean onStartup = Boolean.parseBoolean(options.get("slsk.on.startup", "false"));
-            File file = new File(options.get("slsk.shared.location"));
-            onStartup = onStartup && file.exists();
+            if (!SlskdClient.isExternal(options)) {
+                File file = new File(options.get("slsk.shared.location"));
+                onStartup = onStartup && file.exists();
+            }
             if (onStartup) {
                 startStopSlsk();
             }
@@ -211,6 +214,9 @@ public class PanelSlsk extends javax.swing.JPanel {
                                         (existing, replacement) -> existing
                                 ));
 
+                        if (filteredFiles.isEmpty()) {
+                            continue;
+                        }
                         if (searchResponse.getTableModel().getSearchResponse().equals(searchResponse)) {
                             displayDownloadProgress(searchResponse, filteredFiles);
                         }
@@ -222,7 +228,7 @@ public class PanelSlsk extends javax.swing.JPanel {
                         searchResponse.update("", ((int) Math.round(percentComplete)) / filteredFiles.values().size());
                         tableModelResults.fireTableCellUpdated(row, 11);
 
-                        boolean allFilesComplete = filteredFiles.values()
+                        boolean allFilesComplete = filteredFiles.size() == searchResponse.getFiles().size() && filteredFiles.values()
                                 .stream()
                                 .allMatch(file -> file.percentComplete == 100);
                         if (allFilesComplete) {
@@ -231,18 +237,12 @@ public class PanelSlsk extends javax.swing.JPanel {
                                 try {
                                     // Redisplay (to show 100% on all files) [here all Files are Complete + to do before transfers are deleted]
                                     displayDownloadProgress(searchResponse, filteredFiles);
-                                    String sourcePath = Jamuz.getFile("", "slskd", "downloads").getAbsolutePath();
+                                    String sourcePath = SlskdClient.isExternal(options)
+                                            ? options.get("slsk.external.downloads", "")
+                                            : Jamuz.getFile("", "slskd", "downloads").getAbsolutePath();
+                                    copyCompletedFiles(searchResponse, filteredFiles, sourcePath, finalDestination.getValue());
+                                    lastCopyError = null;
                                     for (SlskdDownloadFile downloadFile : filteredFiles.values()) {
-                                        // Copy file
-                                        Pair<String, String> directory = Slsk.getDirectory(downloadFile.filename);
-                                        String subDirectoryName = directory.getLeft();
-                                        String filename = directory.getRight();
-                                        File sourceFile = new File(FilenameUtils.concat(FilenameUtils.concat(sourcePath, subDirectoryName), filename));
-                                        String newSubDirectoryName = StringManager.removeIllegal(searchResponse.getSearchText() + "--" + searchResponse.getUsername() + "--" + searchResponse.getPath());
-                                        File destFile = new File(FilenameUtils.concat(FilenameUtils.concat(finalDestination.getValue(), newSubDirectoryName), filename));
-                                        if (sourceFile.exists() && (!destFile.exists() || sourceFile.length() != destFile.length())) {
-                                            FileUtils.copyFile(sourceFile, destFile);
-                                        }
                                         // Delete transfer
                                         soulseek.deleteTransfer(downloadFile);
                                         // Delete file
@@ -251,8 +251,13 @@ public class PanelSlsk extends javax.swing.JPanel {
                                     searchResponse.setCompleted();
                                     saveJson(searchResponse);
                                 } catch (IOException ex) {
-                                    Logger.getLogger(PanelSlsk.class.getName()).log(Level.SEVERE, null, ex);
+                                    if (!ex.getMessage().equals(lastCopyError)) {
+                                        lastCopyError = ex.getMessage();
+                                        Logger.getLogger(PanelSlsk.class.getName()).log(Level.SEVERE, "Could not import slskd downloads", ex);
+                                        appendText("ERROR: " + ex.getMessage() + "\n");
+                                    }
                                 }
+
                             }
                         }
                     }
@@ -270,6 +275,26 @@ public class PanelSlsk extends javax.swing.JPanel {
                 }
             }
             searchResponse.getTableModel().fireTableDataChanged();
+        }
+    }
+
+    static void copyCompletedFiles(SlskdSearchResponse searchResponse, Map<String, SlskdDownloadFile> files,
+            String sourcePath, String destinationPath) throws IOException {
+        if (sourcePath == null || sourcePath.isBlank() || !new File(sourcePath).isDirectory()) {
+            throw new IOException("slskd downloads folder is not available: " + sourcePath);
+        }
+        String newSubDirectoryName = StringManager.removeIllegal(searchResponse.getSearchText() + "--"
+                + searchResponse.getUsername() + "--" + searchResponse.getPath());
+        for (SlskdDownloadFile downloadFile : files.values()) {
+            Pair<String, String> directory = Slsk.getDirectory(downloadFile.filename);
+            File sourceFile = new File(FilenameUtils.concat(FilenameUtils.concat(sourcePath, directory.getLeft()), directory.getRight()));
+            if (!sourceFile.isFile()) {
+                throw new IOException("slskd downloaded file is not available: " + sourceFile);
+            }
+            File destFile = new File(FilenameUtils.concat(FilenameUtils.concat(destinationPath, newSubDirectoryName), directory.getRight()));
+            if (!destFile.isFile() || !FileUtils.contentEquals(sourceFile, destFile)) {
+                FileUtils.copyFile(sourceFile, destFile);
+            }
         }
     }
 
@@ -522,8 +547,37 @@ public class PanelSlsk extends javax.swing.JPanel {
                 enableGui(false);
                 enableOptions(false);
 
-                //Re-read options as they could have changed & check docker is available
-                if (!readOptions() || !Dependencies.checkDocker(parent)) {
+                // Re-read options as they could have changed.
+                if (!readOptions()) {
+                    Popup.warning("Could not read Soulseek options");
+                    enableStart();
+                    return;
+                }
+
+                if (SlskdClient.isExternal(options)) {
+                    if (jButtonStart.getText().equals(Inter.get("Button.Start"))) {
+                        jButtonStart.setText("Connecting ...");
+                        try {
+                            String downloads = options.get("slsk.external.downloads", "");
+                            if (downloads.isBlank() || !new File(downloads).isDirectory()) {
+                                throw new IOException(Inter.get("Slsk.External.InvalidDownloads"));
+                            }
+                            soulseek = new Slsk();
+                            jButtonStart.setText(Inter.get("Button.Stop"));
+                            displayLogs(false);
+                            enableGui(true);
+                        } catch (IOException | SlskdClient.ServerException ex) {
+                            Popup.error(ex);
+                            enableStart();
+                        }
+                    } else {
+                        soulseek = null;
+                        enableStart();
+                    }
+                    return;
+                }
+
+                if (!Dependencies.checkDocker(parent)) {
                     enableStart();
                     return;
                 }
@@ -623,6 +677,7 @@ public class PanelSlsk extends javax.swing.JPanel {
                     }
                 } else {
                     slskdDocker.stop();
+                    soulseek = null;
                     enableStart();
                 }
             }
@@ -676,7 +731,11 @@ public class PanelSlsk extends javax.swing.JPanel {
     }//GEN-LAST:event_jTableResultsMouseClicked
 
     private void jButtonWebSlskdActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonWebSlskdActionPerformed
-        Desktop.openBrowser("http://localhost:5030");
+        if (readOptions()) {
+            Desktop.openBrowser(SlskdClient.serverUrl(options));
+        } else {
+            Popup.warning("Could not read Soulseek options");
+        }
     }//GEN-LAST:event_jButtonWebSlskdActionPerformed
 
     private void jToggleShowLogsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jToggleShowLogsActionPerformed

@@ -33,6 +33,7 @@
                       <Component id="jButtonSave" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <Component id="jPanel2" alignment="0" max="32767" attributes="0"/>
+                  <Component id="jPanelExternal" alignment="0" max="32767" attributes="0"/>
                   <Component id="jLabel4" alignment="0" max="32767" attributes="0"/>
                   <Component id="jLabel6" alignment="1" max="32767" attributes="0"/>
               </Group>
@@ -49,6 +50,8 @@
               <Component id="jLabel6" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
               <Component id="jPanel2" min="-2" max="-2" attributes="0"/>
+              <EmptySpace max="-2" attributes="0"/>
+              <Component id="jPanelExternal" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component id="jButtonCancel" alignment="3" min="-2" max="-2" attributes="0"/>
@@ -270,6 +273,114 @@
             </Component>
           </SubComponents>
         </Container>
+      </SubComponents>
+    </Container>
+    <Container class="javax.swing.JPanel" name="jPanelExternal">
+      <Properties>
+        <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+          <Border info="org.netbeans.modules.form.compat2.border.TitledBorderInfo">
+            <TitledBorder title="External slskd (beta)"/>
+          </Border>
+        </Property>
+      </Properties>
+      <Layout>
+        <DimensionLayout dim="0">
+          <Group type="103" groupAlignment="0" attributes="0">
+            <Group type="102" attributes="0">
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="0" attributes="0">
+                <Component id="external" min="-2" max="-2" attributes="0"/>
+                <Component id="externalUrlLabel" min="-2" max="-2" attributes="0"/>
+                <Component id="externalUsernameLabel" min="-2" max="-2" attributes="0"/>
+                <Component id="externalPasswordLabel" min="-2" max="-2" attributes="0"/>
+                <Component id="externalDownloadsLabel" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace type="separate" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="0" attributes="0">
+                <Component id="externalHint" min="-2" max="-2" attributes="0"/>
+                <Component id="externalUrl" max="32767" attributes="0"/>
+                <Component id="externalUsername" max="32767" attributes="0"/>
+                <Component id="externalPassword" max="32767" attributes="0"/>
+                <Group type="102" attributes="0">
+                  <Component id="externalDownloads" max="32767" attributes="0"/>
+                  <EmptySpace max="-2" attributes="0"/>
+                  <Component id="selectExternalDownloads" min="-2" max="-2" attributes="0"/>
+                </Group>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+        <DimensionLayout dim="1">
+          <Group type="103" groupAlignment="0" attributes="0">
+            <Group type="102" alignment="0" attributes="0">
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                <Component id="external" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="externalHint" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                <Component id="externalUrlLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="externalUrl" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                <Component id="externalUsernameLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="externalUsername" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                <Component id="externalPasswordLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="externalPassword" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="3" attributes="0">
+                <Component id="externalDownloadsLabel" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="externalDownloads" alignment="3" min="-2" max="-2" attributes="0"/>
+                <Component id="selectExternalDownloads" alignment="3" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+      </Layout>
+      <SubComponents>
+        <Component class="javax.swing.JCheckBox" name="external">
+          <Properties>
+            <Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor">
+              <ResourceString bundle="inter/Bundle.properties" key="Slsk.External" replaceFormat="Inter.get(&quot;{key}&quot;)"/>
+            </Property>
+          </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="externalActionPerformed"/>
+          </Events>
+        </Component>
+        <Component class="javax.swing.JLabel" name="externalHint">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Slsk.External.Hint" replaceFormat="Inter.get(&quot;{key}&quot;)"/></Property></Properties>
+        </Component>
+        <Component class="javax.swing.JLabel" name="externalUrlLabel">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Slsk.External.Url" replaceFormat="Inter.get(&quot;{key}&quot;)"/></Property></Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="externalUrl"/>
+        <Component class="javax.swing.JLabel" name="externalUsernameLabel">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Slsk.External.Username" replaceFormat="Inter.get(&quot;{key}&quot;)"/></Property></Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="externalUsername"/>
+        <Component class="javax.swing.JLabel" name="externalPasswordLabel">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Slsk.External.Password" replaceFormat="Inter.get(&quot;{key}&quot;)"/></Property></Properties>
+        </Component>
+        <Component class="jamuz.gui.swing.PasswordFieldWithToggle" name="externalPassword"/>
+        <Component class="javax.swing.JLabel" name="externalDownloadsLabel">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Slsk.External.Downloads" replaceFormat="Inter.get(&quot;{key}&quot;)"/></Property></Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="externalDownloads">
+          <Properties><Property name="editable" type="boolean" value="false"/></Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="selectExternalDownloads">
+          <Properties><Property name="text" type="java.lang.String" editor="org.netbeans.modules.i18n.form.FormI18nStringEditor"><ResourceString bundle="inter/Bundle.properties" key="Button.Select" replaceFormat="java.util.ResourceBundle.getBundle(&quot;{bundleNameSlashes}&quot;).getString(&quot;{key}&quot;)"/></Property></Properties>
+          <Events><EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="selectExternalDownloadsActionPerformed"/></Events>
+        </Component>
       </SubComponents>
     </Container>
     <Component class="javax.swing.JLabel" name="jLabel6">

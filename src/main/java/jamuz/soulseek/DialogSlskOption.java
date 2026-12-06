@@ -20,10 +20,12 @@ package jamuz.soulseek;
 import jamuz.Jamuz;
 import jamuz.Options;
 import jamuz.utils.Inter;
+import jamuz.utils.Popup;
 import jamuz.utils.Swing;
 import java.awt.Frame;
 import java.io.File;
 import javax.swing.JTextField;
+import okhttp3.HttpUrl;
 
 /**
  * Dialog for Soulseek options.
@@ -56,9 +58,34 @@ public class DialogSlskOption extends javax.swing.JDialog {
                 jTextFieldSharedLocation.setText(options.get("slsk.shared.location"));
                 jTextAreaSharedExclude.setText(options.get("slsk.shared.exclude", ""));
                 dockerTagDisplay = options.get("slsk.docker.image.tag", SlskdDocker.DEFAULT_DOCKER_IMAGE_TAG);
+                external.setSelected(SlskdClient.isExternal(options));
+                externalUrl.setText(options.get("slsk.external.url", SlskdClient.DEFAULT_URL));
+                externalUsername.setText(options.get("slsk.external.username", "slskd"));
+                externalPassword.setText(options.get("slsk.external.password", "slskd"));
+                externalDownloads.setText(options.get("slsk.external.downloads", ""));
             }
         }
+        if (externalUrl.getText().isEmpty()) {
+            externalUrl.setText(SlskdClient.DEFAULT_URL);
+            externalUsername.setText("slskd");
+            externalPassword.setText("slskd");
+        }
+        updateExternalOptions();
         jLabelSlskdDockerImageValue.setText(SlskdDocker.DOCKER_IMAGE_REPOSITORY + ":" + dockerTagDisplay);
+    }
+
+    private void updateExternalOptions() {
+        boolean enabled = external.isSelected();
+        externalUrl.setEnabled(enabled);
+        externalUsername.setEnabled(enabled);
+        externalPassword.setEnabled(enabled);
+        externalDownloads.setEnabled(enabled);
+        selectExternalDownloads.setEnabled(enabled);
+        jTextFieldUsername.setEnabled(!enabled);
+        jTextFieldPassword.setEnabled(!enabled);
+        jButtonSelectSharedLocation.setEnabled(!enabled);
+        jTextAreaSharedExclude.setEnabled(!enabled);
+        jLabel6.setVisible(!enabled);
     }
         
     /**
@@ -88,6 +115,18 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabelSharedExclude = new javax.swing.JLabel();
         jScrollPaneSharedExclude = new javax.swing.JScrollPane();
         jTextAreaSharedExclude = new javax.swing.JTextArea();
+        jPanelExternal = new javax.swing.JPanel();
+        external = new javax.swing.JCheckBox();
+        externalHint = new javax.swing.JLabel();
+        externalUrlLabel = new javax.swing.JLabel();
+        externalUrl = new javax.swing.JTextField();
+        externalUsernameLabel = new javax.swing.JLabel();
+        externalUsername = new javax.swing.JTextField();
+        externalPasswordLabel = new javax.swing.JLabel();
+        externalPassword = new jamuz.gui.swing.PasswordFieldWithToggle();
+        externalDownloadsLabel = new javax.swing.JLabel();
+        externalDownloads = new javax.swing.JTextField();
+        selectExternalDownloads = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
@@ -211,6 +250,70 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabel6.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel6.setText("You also need to have docker installed.");
 
+        jPanelExternal.setBorder(javax.swing.BorderFactory.createTitledBorder("External slskd (beta)"));
+        external.setText(Inter.get("Slsk.External"));
+        external.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                externalActionPerformed(evt);
+            }
+        });
+        externalHint.setText(Inter.get("Slsk.External.Hint"));
+        externalUrlLabel.setText(Inter.get("Slsk.External.Url"));
+        externalUsernameLabel.setText(Inter.get("Slsk.External.Username"));
+        externalPasswordLabel.setText(Inter.get("Slsk.External.Password"));
+        externalDownloadsLabel.setText(Inter.get("Slsk.External.Downloads"));
+        externalDownloads.setEditable(false);
+        selectExternalDownloads.setText(bundle.getString("Button.Select"));
+        selectExternalDownloads.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                selectExternalDownloadsActionPerformed(evt);
+            }
+        });
+        javax.swing.GroupLayout externalLayout = new javax.swing.GroupLayout(jPanelExternal);
+        jPanelExternal.setLayout(externalLayout);
+        externalLayout.setHorizontalGroup(
+            externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(externalLayout.createSequentialGroup()
+                    .addContainerGap()
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(external)
+                        .addComponent(externalUrlLabel)
+                        .addComponent(externalUsernameLabel)
+                        .addComponent(externalPasswordLabel)
+                        .addComponent(externalDownloadsLabel))
+                    .addGap(18, 18, 18)
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(externalHint)
+                        .addComponent(externalUrl)
+                        .addComponent(externalUsername)
+                        .addComponent(externalPassword)
+                        .addGroup(externalLayout.createSequentialGroup()
+                            .addComponent(externalDownloads)
+                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                            .addComponent(selectExternalDownloads)))
+                    .addContainerGap())
+        );
+        externalLayout.setVerticalGroup(
+            externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(externalLayout.createSequentialGroup()
+                    .addContainerGap()
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(external).addComponent(externalHint))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(externalUrlLabel).addComponent(externalUrl, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(externalUsernameLabel).addComponent(externalUsername, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(externalPasswordLabel).addComponent(externalPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(externalDownloadsLabel).addComponent(externalDownloads, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE).addComponent(selectExternalDownloads))
+                    .addContainerGap())
+        );
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -224,6 +327,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButtonSave))
                     .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanelExternal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
@@ -238,6 +342,8 @@ public class DialogSlskOption extends javax.swing.JDialog {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanelExternal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButtonCancel)
                     .addComponent(jButtonSave))
@@ -246,12 +352,30 @@ public class DialogSlskOption extends javax.swing.JDialog {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void externalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_externalActionPerformed
+        updateExternalOptions();
+    }//GEN-LAST:event_externalActionPerformed
+
+    private void selectExternalDownloadsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_selectExternalDownloadsActionPerformed
+        getFolder(externalDownloads, Inter.get("Slsk.External.Downloads"));
+    }//GEN-LAST:event_selectExternalDownloadsActionPerformed
   
     private void jButtonCancelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCancelActionPerformed
         this.dispose();
     }//GEN-LAST:event_jButtonCancelActionPerformed
 
     private void jButtonSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSaveActionPerformed
+        if (external.isSelected()) {
+            HttpUrl url = HttpUrl.parse(externalUrl.getText().trim());
+            if (url == null || !url.username().isEmpty() || !url.password().isEmpty()
+                    || url.query() != null || url.fragment() != null
+                    || externalUsername.getText().isBlank() || externalPassword.getText().isBlank()
+                    || externalDownloads.getText().isBlank() || !new File(externalDownloads.getText()).isDirectory()) {
+                Popup.warning(Inter.get("Slsk.External.Invalid"));
+                return;
+            }
+        }
         File propertiesFile = Jamuz.getFile("Slsk.properties");
         if (options == null) {
             options = new Options(propertiesFile.getAbsolutePath());
@@ -269,6 +393,11 @@ public class DialogSlskOption extends javax.swing.JDialog {
         options.set("slsk.password", jTextFieldPassword.getText());
         options.set("slsk.shared.location", jTextFieldSharedLocation.getText());
         options.set("slsk.shared.exclude", jTextAreaSharedExclude.getText());
+        options.set("slsk.external", String.valueOf(external.isSelected()));
+        options.set("slsk.external.url", externalUrl.getText().trim());
+        options.set("slsk.external.username", externalUsername.getText());
+        options.set("slsk.external.password", externalPassword.getText());
+        options.set("slsk.external.downloads", externalDownloads.getText());
         if(options.save()) {
             this.dispose();
         }
@@ -329,5 +458,17 @@ public class DialogSlskOption extends javax.swing.JDialog {
     private javax.swing.JLabel jLabelSharedExclude;
     private javax.swing.JScrollPane jScrollPaneSharedExclude;
     private javax.swing.JTextArea jTextAreaSharedExclude;
+    private javax.swing.JPanel jPanelExternal;
+    private javax.swing.JCheckBox external;
+    private javax.swing.JLabel externalHint;
+    private javax.swing.JLabel externalUrlLabel;
+    private javax.swing.JTextField externalUrl;
+    private javax.swing.JLabel externalUsernameLabel;
+    private javax.swing.JTextField externalUsername;
+    private javax.swing.JLabel externalPasswordLabel;
+    private jamuz.gui.swing.PasswordFieldWithToggle externalPassword;
+    private javax.swing.JLabel externalDownloadsLabel;
+    private javax.swing.JTextField externalDownloads;
+    private javax.swing.JButton selectExternalDownloads;
     // End of variables declaration//GEN-END:variables
 }

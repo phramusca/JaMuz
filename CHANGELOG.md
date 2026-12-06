@@ -1,19 +1,24 @@
 # JaMuz change log
 
-## Unit tests & code quality
+## v0.7.7-beta2
 
-### Extended test coverage (+160 tests, 666 total)
+- **Soulseek / slskd (beta)**: optionally connect to an existing slskd instead of managing a Docker container. In Soulseek options, enable external slskd and enter its web URL, web login credentials (not the Soulseek account), and the local mount of its downloads directory. The instance must already be running, with remote file management enabled; the downloads directory must be mounted locally with the same subfolder structure as slskd uses. JaMuz imports completed downloads from this mount and removes them from slskd after copying. If a file is unavailable, it is not removed. Credentials are stored in plain text in `Slsk.properties`; use HTTPS or a trusted network. Start/Stop connects/disconnects JaMuz without starting or stopping the external instance. Local Docker management remains the default.
+- **Soulseek / Docker**: update the default slskd image tag to `0.26.0`.
+
+### Unit tests & code quality
+
+#### Extended test coverage (+160 tests, 666 total)
 
 - Full migration from JUnit 4 to **JUnit 5** for all existing tests
 - In-depth coverage on ~35 classes (`AppVersionCheck`, `ReleaseMB`, `MyVideoAbstract`, `SlskdDocker`, `Book`, `VideoMovie`, `VideoTvShow`, `IconBuffer`, `Options`, etc.)
 - Product bug fixes discovered during testing: NPE in `ReleaseMB.getCoverList()`, missing imports in `Main.java`
 
-### Architecture refactoring: removal of `Popup` from non-GUI classes
+#### Architecture refactoring: removal of `Popup` from non-GUI classes
 
 - All `Popup.error()` calls in utilities and services replaced with `Jamuz.getLogger().log()`
 - Better separation of concerns: UI popups remain in GUI classes and unit tests are no longer blocked by UI popups
 
-### `AppVersionCheck` now fully testable
+#### `AppVersionCheck` now fully testable
 
 - Injection of `OkHttpClient` and base URL for tests
 - Isolated tests via `MockWebServer` (no network dependency, `@Disabled` removed)

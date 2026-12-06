@@ -18,12 +18,12 @@ package jamuz.soulseek;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import jamuz.Options;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -39,22 +39,53 @@ import okhttp3.ResponseBody;
  */
 public class SlskdClient {
 	
-	private static final String BASE_URL = "http://localhost:5030/api/v0"; // No trailing slash !!
+	static final String DEFAULT_URL = "http://localhost:5030";
+	private final String baseUrl;
+	private final String username;
+	private final String password;
 	
 	private String TOKEN = "";
 	private final OkHttpClient client = new OkHttpClient.Builder().build();
 	private final Gson gson = new Gson();
 
 	public SlskdClient() throws IOException, ServerException {
+		this(DEFAULT_URL, "slskd", "slskd");
+	}
+
+	public SlskdClient(String serverUrl, String username, String password) throws IOException, ServerException {
+		HttpUrl parsed = HttpUrl.parse(serverUrl.trim());
+		if (parsed == null || !parsed.username().isEmpty() || !parsed.password().isEmpty()
+				|| parsed.query() != null || parsed.fragment() != null) {
+			throw new IOException("Invalid slskd URL: expected an HTTP(S) server URL without credentials, query or fragment");
+		}
+		this.baseUrl = parsed.toString().replaceAll("/+$", "") + "/api/v0";
+		this.username = username;
+		this.password = password;
 		getToken();
+	}
+
+	static boolean isExternal(Options options) {
+		return Boolean.parseBoolean(options.get("slsk.external", "false"));
+	}
+
+	static String serverUrl(Options options) {
+		return isExternal(options) ? options.get("slsk.external.url", DEFAULT_URL).trim() : DEFAULT_URL;
+	}
+
+	static SlskdClient fromOptions(Options options) throws IOException, ServerException {
+		if (!isExternal(options)) {
+			return new SlskdClient();
+		}
+		return new SlskdClient(serverUrl(options), options.get("slsk.external.username", "slskd"),
+				options.get("slsk.external.password", "slskd"));
 	}
 
 	public final void getToken() throws IOException, ServerException {
 		HttpUrl.Builder urlBuilder = getUrlBuilder("session"); //NON-NLS
 		
 		HashMap<String, String> credentials = new HashMap<>();
-		credentials.put("username", "slskd");
-		credentials.put("password", "slskd");
+		credentials.put("username", username);
+		credentials.put("password", password);
 		
 		String json = gson.toJson(credentials);
 		
@@ -67,7 +98,7 @@ public class SlskdClient {
 			fromJson = gson.fromJson(body, SlskdTokenResponse.class);
 		}
 		
-		if (fromJson != null) {
+		if (fromJson != null && fromJson.token() != null && !fromJson.token().isBlank()) {
 			TOKEN = fromJson.token();
 		} else {
 			throw new ServerException("Failed to retrieve token from response");
@@ -210,7 +241,7 @@ public class SlskdClient {
     }
     
 	private HttpUrl.Builder getUrlBuilder(String url) {
-        return Objects.requireNonNull(HttpUrl.parse(BASE_URL + "/" + url)).newBuilder(); //NON-NLS
+        return HttpUrl.parse(baseUrl + "/" + url).newBuilder(); //NON-NLS
     }
 
     private Request.Builder getRequestBuilder(HttpUrl.Builder urlBuilder) {
