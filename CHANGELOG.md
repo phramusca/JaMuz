@@ -1,5 +1,9 @@
 # JaMuz change log
 
+## v0.7.7-beta5
+
+- **Soulseek / slskd (beta)**: in external mode, Connect/Disconnect now really connects slskd to / disconnects it from the Soulseek network, and an already connected slskd (or running Docker container) is detected at startup. Options stay editable in external mode. Distinct error messages for an unreachable slskd API versus slskd not connected to Soulseek.
+
 ## v0.7.7-beta4
 
 - **Soulseek / slskd (beta)**: clearer options with an explicit choice between "Managed by JaMuz (Docker)" and "External slskd (already running)". In external mode the panel shows Connect/Disconnect, and searches and downloads use the panel connection, with a clear message when not connected.

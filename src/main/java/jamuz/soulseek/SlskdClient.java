@@ -105,6 +105,29 @@ public class SlskdClient {
 		}
 	}
 	
+	/**
+	 * @return true if slskd is logged in to the Soulseek network
+	 */
+	public boolean isServerLoggedIn() throws IOException, ServerException {
+		var state = gson.fromJson(getBodyString("server", client), com.google.gson.JsonObject.class);
+		return state != null && state.has("isLoggedIn") && state.get("isLoggedIn").getAsBoolean();
+	}
+
+	public boolean connectServer() throws IOException {
+		Request request = getRequestBuilder(getUrlBuilder("server")).put(RequestBody.create("", null)).build(); //NON-NLS
+		try (Response response = client.newCall(request).execute()) {
+			return response.isSuccessful();
+		}
+	}
+
+	public boolean disconnectServer() throws IOException {
+		Request request = getRequestBuilder(getUrlBuilder("server")) //NON-NLS
+				.delete(RequestBody.create("\"Disconnected by JaMuz\"", MediaType.parse("application/json; charset=utf-8"))).build();
+		try (Response response = client.newCall(request).execute()) {
+			return response.isSuccessful();
+		}
+	}
+
 	//TODO: Use this in a refreshToken
 	public boolean checkToken() throws IOException, ServerException {
 		getBodyString("server", client);

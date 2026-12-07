@@ -69,6 +69,8 @@ import org.apache.commons.lang3.tuple.Pair;
 public class PanelSlsk extends javax.swing.JPanel {
 
     private Slsk soulseek;
+    // Last slskd API failure (null if reachable), as opposed to a Soulseek network disconnection
+    private volatile String apiError;
     private Options options;
     private final TableModelSlskdSearch tableModelResults = new TableModelSlskdSearch();
     private final TableColumnModel columnModelResults;
@@ -159,10 +161,50 @@ public class PanelSlsk extends javax.swing.JPanel {
                 File file = new File(options.get("slsk.shared.location"));
                 onStartup = onStartup && file.exists();
             }
-            if (onStartup) {
-                startStopSlsk();
-            }
+            final boolean autoStart = onStartup;
+            new Thread(() -> {
+                if (!detectRunning() && autoStart) {
+                    startStopSlsk();
+                }
+            }).start();
         }
+    }
+
+    /**
+     * Detects an already running slskd (Docker container or external instance
+     * connected to the Soulseek network) and reflects it in the GUI.
+     *
+     * @return true if already running and connected
+     */
+    private boolean detectRunning() {
+        boolean external = SlskdClient.isExternal(options);
+        try {
+            Slsk detected = new Slsk();
+            if (external && !detected.isNetworkConnected()) {
+                // API reachable, but slskd is not logged in to the Soulseek network
+                apiError = null;
+                soulseek = null;
+                return false;
+            }
+            apiError = null;
+            soulseek = detected;
+            SwingUtilities.invokeLater(() -> {
+                jButtonStart.setText(Inter.get(external ? "Slsk.Disconnect" : "Button.Stop"));
+                displayLogs(false);
+                enableGui(true);
+            });
+            return true;
+        } catch (IOException | SlskdClient.ServerException ex) {
+            Logger.getLogger(PanelSlsk.class.getName()).log(Level.FINE, "slskd not reachable", ex);
+            soulseek = null;
+            apiError = apiErrorMessage(ex);
+        }
+        return false;
+    }
+
+    private String apiErrorMessage(Exception ex) {
+        return Inter.get("Slsk.External.ApiError") + " " + SlskdClient.serverUrl(options)
+                + "\n" + ex.getMessage();
     }
 
     private boolean readOptions() {
@@ -546,13 +588,17 @@ public class PanelSlsk extends javax.swing.JPanel {
             public void run() {
                 displayLogs(true);
                 enableGui(false);
-                enableOptions(false);
 
                 // Re-read options as they could have changed.
                 if (!readOptions()) {
                     Popup.warning("Could not read Soulseek options");
                     enableStart();
                     return;
+                }
+
+                // External: options stay editable, the button only manages the Soulseek network connection
+                if (!SlskdClient.isExternal(options)) {
+                    enableOptions(false);
                 }
 
                 if (SlskdClient.isExternal(options)) {
@@ -563,16 +609,41 @@ public class PanelSlsk extends javax.swing.JPanel {
                             if (downloads.isBlank() || !new File(downloads).isDirectory()) {
                                 throw new IOException(Inter.get("Slsk.External.InvalidDownloads"));
                             }
-                            soulseek = new Slsk();
+                            Slsk connection;
+                            boolean loggedIn;
+                            try {
+                                connection = new Slsk();
+                                loggedIn = connection.connectNetwork(java.time.Duration.ofSeconds(30));
+                                apiError = null;
+                            } catch (IOException | SlskdClient.ServerException ex) {
+                                apiError = apiErrorMessage(ex);
+                                Popup.warning(apiError);
+                                enableStart();
+                                return;
+                            }
+                            if (!loggedIn) {
+                                Popup.warning(Inter.get("Slsk.External.NotLoggedIn"));
+                                enableStart();
+                                return;
+                            }
+                            soulseek = connection;
                             jButtonStart.setText(Inter.get("Slsk.Disconnect"));
                             displayLogs(false);
                             enableGui(true);
-                        } catch (IOException | SlskdClient.ServerException ex) {
+                        } catch (IOException ex) {
                             Popup.error(ex);
                             enableStart();
                         }
                     } else {
+                        Slsk connection = soulseek;
                         soulseek = null;
+                        try {
+                            if (connection != null && !connection.disconnectNetwork()) {
+                                Popup.warning(Inter.get("Slsk.External.DisconnectFailed"));
+                            }
+                        } catch (IOException ex) {
+                            Popup.warning(apiErrorMessage(ex));
+                        }
                         enableStart();
                     }
                     return;
@@ -723,8 +794,11 @@ public class PanelSlsk extends javax.swing.JPanel {
     }
 
     String getNotConnectedMessage() {
-        return Inter.get(options != null && SlskdClient.isExternal(options)
-                ? "Slsk.NotConnected.External" : "Slsk.NotConnected.Managed");
+        if (options == null || !SlskdClient.isExternal(options)) {
+            return Inter.get("Slsk.NotConnected.Managed");
+        }
+        String error = apiError;
+        return error != null ? error : Inter.get("Slsk.NotConnected.External");
     }
 
     private void appendText(String text) {
@@ -782,7 +856,17 @@ public class PanelSlsk extends javax.swing.JPanel {
 
     private void jButtonSlskOptionsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSlskOptionsActionPerformed
         DialogSlskOption.main(parent, () -> {
-            if (readOptions() && isStopped()) {
+            if (!readOptions()) {
+                return;
+            }
+            if (SlskdClient.isExternal(options)) {
+                // Options may have changed while connected: resync with the (possibly new) slskd
+                new Thread(() -> {
+                    if (!detectRunning()) {
+                        updateMode();
+                    }
+                }).start();
+            } else if (isStopped()) {
                 updateMode();
             }
         });

@@ -129,6 +129,45 @@ public class Slsk {
         return null;
     }
 
+    /**
+     * @return true if slskd is logged in to the Soulseek network
+     * @throws IOException if the slskd API is not reachable
+     * @throws jamuz.soulseek.SlskdClient.ServerException if the API refuses the request
+     */
+    boolean isNetworkConnected() throws IOException, SlskdClient.ServerException {
+        return slskdClient.isServerLoggedIn();
+    }
+
+    /**
+     * Asks slskd to connect to the Soulseek network and waits for the login.
+     *
+     * @return true if logged in before the timeout
+     */
+    boolean connectNetwork(Duration timeout) throws IOException, SlskdClient.ServerException {
+        if (slskdClient.isServerLoggedIn()) {
+            return true;
+        }
+        if (!slskdClient.connectServer()) {
+            return false;
+        }
+        Instant deadline = Instant.now().plus(timeout);
+        try {
+            while (Instant.now().isBefore(deadline)) {
+                TimeUnit.SECONDS.sleep(1);
+                if (slskdClient.isServerLoggedIn()) {
+                    return true;
+                }
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
+    }
+
+    boolean disconnectNetwork() throws IOException {
+        return slskdClient.disconnectServer();
+    }
+
     SlskdDownloadUser getDownloads(SlskdSearchResponse searchResponse) {
         try {
             return slskdClient.getDownloads(searchResponse);

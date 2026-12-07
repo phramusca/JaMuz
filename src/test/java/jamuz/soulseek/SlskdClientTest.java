@@ -16,6 +16,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SlskdClientTest {
     @Test
+    void networkConnectionIsDetectedConnectedAndDisconnected() throws Exception {
+        try (MockWebServer server = new MockWebServer()) {
+            server.enqueue(new MockResponse().setBody("{\"token\":\"t\"}"));
+            server.enqueue(new MockResponse().setBody("{\"isLoggedIn\":false}"));
+            server.enqueue(new MockResponse().setBody("{\"isLoggedIn\":false}"));
+            server.enqueue(new MockResponse().setResponseCode(204));
+            server.enqueue(new MockResponse().setBody("{\"isLoggedIn\":true}"));
+            server.enqueue(new MockResponse().setResponseCode(204));
+            server.start();
+            Slsk slsk = new Slsk(new SlskdClient(server.url("/").toString(), "web", "password"), List.of());
+            assertFalse(slsk.isNetworkConnected());
+            assertTrue(slsk.connectNetwork(java.time.Duration.ofSeconds(5)));
+            assertTrue(slsk.disconnectNetwork());
+            server.takeRequest();
+            server.takeRequest();
+            server.takeRequest();
+            assertEquals("PUT", server.takeRequest().getMethod());
+            server.takeRequest();
+            assertEquals("DELETE", server.takeRequest().getMethod());
+        }
+    }
+
+    @Test
     void shouldExposeServerExceptionType() {
         SlskdClient.ServerException ex = new SlskdClient.ServerException("err");
         assertEquals("err", ex.getMessage());
