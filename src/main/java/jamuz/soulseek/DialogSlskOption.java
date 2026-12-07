@@ -58,7 +58,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
                 jTextFieldSharedLocation.setText(options.get("slsk.shared.location"));
                 jTextAreaSharedExclude.setText(options.get("slsk.shared.exclude", ""));
                 dockerTagDisplay = options.get("slsk.docker.image.tag", SlskdDocker.DEFAULT_DOCKER_IMAGE_TAG);
-                external.setSelected(SlskdClient.isExternal(options));
+                (SlskdClient.isExternal(options) ? jRadioExternal : jRadioManaged).setSelected(true);
                 externalUrl.setText(options.get("slsk.external.url", SlskdClient.DEFAULT_URL));
                 externalUsername.setText(options.get("slsk.external.username", "slskd"));
                 externalPassword.setText(options.get("slsk.external.password", "slskd"));
@@ -75,17 +75,22 @@ public class DialogSlskOption extends javax.swing.JDialog {
     }
 
     private void updateExternalOptions() {
-        boolean enabled = external.isSelected();
-        externalUrl.setEnabled(enabled);
-        externalUsername.setEnabled(enabled);
-        externalPassword.setEnabled(enabled);
-        externalDownloads.setEnabled(enabled);
-        selectExternalDownloads.setEnabled(enabled);
-        jTextFieldUsername.setEnabled(!enabled);
-        jTextFieldPassword.setEnabled(!enabled);
-        jButtonSelectSharedLocation.setEnabled(!enabled);
-        jTextAreaSharedExclude.setEnabled(!enabled);
-        jLabel6.setVisible(!enabled);
+        boolean external = jRadioExternal.isSelected();
+        setPanelEnabled(jPanelExternal, external);
+        setPanelEnabled(jPanel2, !external);
+        jLabel6.setVisible(!external);
+        pack();
+    }
+
+    private static void setPanelEnabled(java.awt.Container container, boolean enabled) {
+        container.setEnabled(enabled);
+        for (java.awt.Component component : container.getComponents()) {
+            if (component instanceof java.awt.Container) {
+                setPanelEnabled((java.awt.Container) component, enabled);
+            } else {
+                component.setEnabled(enabled);
+            }
+        }
     }
         
     /**
@@ -97,6 +102,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        buttonGroupMode = new javax.swing.ButtonGroup();
         jButtonCancel = new javax.swing.JButton();
         jButtonSave = new javax.swing.JButton();
         jLabel4 = new javax.swing.JLabel();
@@ -115,8 +121,10 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabelSharedExclude = new javax.swing.JLabel();
         jScrollPaneSharedExclude = new javax.swing.JScrollPane();
         jTextAreaSharedExclude = new javax.swing.JTextArea();
+        jPanelMode = new javax.swing.JPanel();
+        jRadioManaged = new javax.swing.JRadioButton();
+        jRadioExternal = new javax.swing.JRadioButton();
         jPanelExternal = new javax.swing.JPanel();
-        external = new javax.swing.JCheckBox();
         externalHint = new javax.swing.JLabel();
         externalUrlLabel = new javax.swing.JLabel();
         externalUrl = new javax.swing.JTextField();
@@ -152,7 +160,54 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabel4.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel4.setText("Warning: Password is stored as plain text in properties file !");
 
-        jPanel2.setBorder(javax.swing.BorderFactory.createTitledBorder(""));
+        jPanelMode.setBorder(javax.swing.BorderFactory.createTitledBorder("Soulseek server"));
+
+        buttonGroupMode.add(jRadioManaged);
+        jRadioManaged.setSelected(true);
+        jRadioManaged.setText(Inter.get("Slsk.Mode.Managed")); // NOI18N
+        jRadioManaged.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                modeActionPerformed(evt);
+            }
+        });
+
+        buttonGroupMode.add(jRadioExternal);
+        jRadioExternal.setText(Inter.get("Slsk.Mode.External")); // NOI18N
+        jRadioExternal.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                modeActionPerformed(evt);
+            }
+        });
+
+        jCheckBoxServerStartOnStartup.setSelected(true);
+        jCheckBoxServerStartOnStartup.setText(Inter.get("PanelMain.jCheckBoxServerStartOnStartup.text")); // NOI18N
+        jCheckBoxServerStartOnStartup.setToolTipText(Inter.get("PanelMain.jCheckBoxServerStartOnStartup.toolTipText")); // NOI18N
+
+        javax.swing.GroupLayout jPanelModeLayout = new javax.swing.GroupLayout(jPanelMode);
+        jPanelMode.setLayout(jPanelModeLayout);
+        jPanelModeLayout.setHorizontalGroup(
+            jPanelModeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanelModeLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jRadioManaged)
+                .addGap(18, 18, 18)
+                .addComponent(jRadioExternal)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jCheckBoxServerStartOnStartup)
+                .addContainerGap())
+        );
+        jPanelModeLayout.setVerticalGroup(
+            jPanelModeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanelModeLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanelModeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jRadioManaged)
+                    .addComponent(jRadioExternal)
+                    .addComponent(jCheckBoxServerStartOnStartup))
+                .addContainerGap())
+        );
+
+        jPanel2.setBorder(javax.swing.BorderFactory.createTitledBorder("Managed by JaMuz (Docker)"));
 
         jButtonSelectSharedLocation.setIcon(new javax.swing.ImageIcon(getClass().getResource("/icons/folder_explore.png"))); // NOI18N
         jButtonSelectSharedLocation.setText(bundle.getString("Button.Select")); // NOI18N
@@ -172,10 +227,6 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabel5.setText(Inter.get("Label.Password")); // NOI18N
 
         jTextFieldPassword.setToolTipText("");
-
-        jCheckBoxServerStartOnStartup.setSelected(true);
-        jCheckBoxServerStartOnStartup.setText(Inter.get("PanelMain.jCheckBoxServerStartOnStartup.text")); // NOI18N
-        jCheckBoxServerStartOnStartup.setToolTipText(Inter.get("PanelMain.jCheckBoxServerStartOnStartup.toolTipText")); // NOI18N
 
         jLabelSlskdDockerImage.setText(Inter.get("Label.SlskdDockerImage")); // NOI18N
         jLabelSlskdDockerImageValue.setToolTipText(Inter.get("Label.SlskdDockerImage.hint")); // NOI18N
@@ -212,8 +263,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
                         .addGap(0, 0, Short.MAX_VALUE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jTextFieldPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 315, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jCheckBoxServerStartOnStartup))
+                        .addGap(0, 0, Short.MAX_VALUE))
                     .addComponent(jLabelSlskdDockerImageValue))
                 .addContainerGap())
         );
@@ -236,8 +286,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel5)
-                    .addComponent(jTextFieldPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jCheckBoxServerStartOnStartup))
+                    .addComponent(jTextFieldPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabelSlskdDockerImage)
@@ -250,13 +299,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
         jLabel6.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel6.setText("You also need to have docker installed.");
 
-        jPanelExternal.setBorder(javax.swing.BorderFactory.createTitledBorder("External slskd (beta)"));
-        external.setText(Inter.get("Slsk.External"));
-        external.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                externalActionPerformed(evt);
-            }
-        });
+        jPanelExternal.setBorder(javax.swing.BorderFactory.createTitledBorder("External slskd (already running, not managed by JaMuz)"));
         externalHint.setText(Inter.get("Slsk.External.Hint"));
         externalUrlLabel.setText(Inter.get("Slsk.External.Url"));
         externalUsernameLabel.setText(Inter.get("Slsk.External.Username"));
@@ -276,7 +319,6 @@ public class DialogSlskOption extends javax.swing.JDialog {
                 .addGroup(externalLayout.createSequentialGroup()
                     .addContainerGap()
                     .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(external)
                         .addComponent(externalUrlLabel)
                         .addComponent(externalUsernameLabel)
                         .addComponent(externalPasswordLabel)
@@ -297,8 +339,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
             externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(externalLayout.createSequentialGroup()
                     .addContainerGap()
-                    .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(external).addComponent(externalHint))
+                    .addComponent(externalHint)
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                     .addGroup(externalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(externalUrlLabel).addComponent(externalUrl, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -326,6 +367,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
                         .addComponent(jButtonCancel)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButtonSave))
+                    .addComponent(jPanelMode, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jPanelExternal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -337,6 +379,8 @@ public class DialogSlskOption extends javax.swing.JDialog {
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jLabel4)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanelMode, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel6)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -353,9 +397,9 @@ public class DialogSlskOption extends javax.swing.JDialog {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void externalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_externalActionPerformed
+    private void modeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_modeActionPerformed
         updateExternalOptions();
-    }//GEN-LAST:event_externalActionPerformed
+    }//GEN-LAST:event_modeActionPerformed
 
     private void selectExternalDownloadsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_selectExternalDownloadsActionPerformed
         getFolder(externalDownloads, Inter.get("Slsk.External.Downloads"));
@@ -366,7 +410,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
     }//GEN-LAST:event_jButtonCancelActionPerformed
 
     private void jButtonSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSaveActionPerformed
-        if (external.isSelected()) {
+        if (jRadioExternal.isSelected()) {
             HttpUrl url = HttpUrl.parse(externalUrl.getText().trim());
             if (url == null || !url.username().isEmpty() || !url.password().isEmpty()
                     || url.query() != null || url.fragment() != null
@@ -393,7 +437,7 @@ public class DialogSlskOption extends javax.swing.JDialog {
         options.set("slsk.password", jTextFieldPassword.getText());
         options.set("slsk.shared.location", jTextFieldSharedLocation.getText());
         options.set("slsk.shared.exclude", jTextAreaSharedExclude.getText());
-        options.set("slsk.external", String.valueOf(external.isSelected()));
+        options.set("slsk.external", String.valueOf(jRadioExternal.isSelected()));
         options.set("slsk.external.url", externalUrl.getText().trim());
         options.set("slsk.external.username", externalUsername.getText());
         options.set("slsk.external.password", externalPassword.getText());
@@ -415,6 +459,14 @@ public class DialogSlskOption extends javax.swing.JDialog {
 	 * @param parent
      */
     public static void main(Frame parent) {
+        main(parent, null);
+    }
+
+    /**
+	 * @param parent
+	 * @param onClose called once the dialog is closed (saved or not)
+     */
+    public static void main(Frame parent, Runnable onClose) {
         /* Set the Nimbus look and feel */
         //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
         /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
@@ -435,6 +487,14 @@ public class DialogSlskOption extends javax.swing.JDialog {
         java.awt.EventQueue.invokeLater(() -> {
 			DialogSlskOption dialog = new DialogSlskOption(parent, true);
 			dialog.setLocationRelativeTo(parent);
+			if (onClose != null) {
+				dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+					@Override
+					public void windowClosed(java.awt.event.WindowEvent e) {
+						onClose.run();
+					}
+				});
+			}
 			dialog.setVisible(true);
 		});
     }
@@ -459,7 +519,10 @@ public class DialogSlskOption extends javax.swing.JDialog {
     private javax.swing.JScrollPane jScrollPaneSharedExclude;
     private javax.swing.JTextArea jTextAreaSharedExclude;
     private javax.swing.JPanel jPanelExternal;
-    private javax.swing.JCheckBox external;
+    private javax.swing.ButtonGroup buttonGroupMode;
+    private javax.swing.JPanel jPanelMode;
+    private javax.swing.JRadioButton jRadioManaged;
+    private javax.swing.JRadioButton jRadioExternal;
     private javax.swing.JLabel externalHint;
     private javax.swing.JLabel externalUrlLabel;
     private javax.swing.JTextField externalUrl;

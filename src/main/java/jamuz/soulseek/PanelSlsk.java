@@ -153,6 +153,7 @@ public class PanelSlsk extends javax.swing.JPanel {
 
         // Get options
         if (readOptions()) {
+            updateMode();
             boolean onStartup = Boolean.parseBoolean(options.get("slsk.on.startup", "false"));
             if (!SlskdClient.isExternal(options)) {
                 File file = new File(options.get("slsk.shared.location"));
@@ -555,15 +556,15 @@ public class PanelSlsk extends javax.swing.JPanel {
                 }
 
                 if (SlskdClient.isExternal(options)) {
-                    if (jButtonStart.getText().equals(Inter.get("Button.Start"))) {
-                        jButtonStart.setText("Connecting ...");
+                    if (isStopped()) {
+                        jButtonStart.setText(Inter.get("Slsk.Connecting"));
                         try {
                             String downloads = options.get("slsk.external.downloads", "");
                             if (downloads.isBlank() || !new File(downloads).isDirectory()) {
                                 throw new IOException(Inter.get("Slsk.External.InvalidDownloads"));
                             }
                             soulseek = new Slsk();
-                            jButtonStart.setText(Inter.get("Button.Stop"));
+                            jButtonStart.setText(Inter.get("Slsk.Disconnect"));
                             displayLogs(false);
                             enableGui(true);
                         } catch (IOException | SlskdClient.ServerException ex) {
@@ -592,7 +593,7 @@ public class PanelSlsk extends javax.swing.JPanel {
                         options.get("slsk.docker.image.tag", SlskdDocker.DEFAULT_DOCKER_IMAGE_TAG),
                         options.get("slsk.shared.exclude", ""));
 
-                if (jButtonStart.getText().equals(Inter.get("Button.Start"))) {
+                if (isStopped()) {
                     jButtonStart.setText("Starting ...");
                     jTextAreaLog.setText("Checking slsk status and restart if needed...\n");
                     File file = new File(options.get("slsk.shared.location"));
@@ -693,10 +694,37 @@ public class PanelSlsk extends javax.swing.JPanel {
     }
 
     private void enableStart() {
-        jButtonStart.setText(Inter.get("Button.Start"));
-        displayLogs(true);
+        updateMode();
+        displayLogs(!SlskdClient.isExternal(options));
         enableGui(true);
         enableOptions(true);
+    }
+
+    /**
+     * Adapts button labels and docker-only widgets to the configured mode
+     * (managed docker or external slskd). Only valid while stopped.
+     */
+    private void updateMode() {
+        boolean external = options != null && SlskdClient.isExternal(options);
+        SwingUtilities.invokeLater(() -> {
+            jButtonStart.setText(Inter.get(external ? "Slsk.Connect" : "Button.Start"));
+            jButtonStart.setToolTipText(Inter.get(external ? "Slsk.Connect.Tooltip" : "Slsk.Start.Tooltip"));
+            jToggleShowLogs.setVisible(!external);
+        });
+    }
+
+    private boolean isStopped() {
+        String text = jButtonStart.getText();
+        return text.equals(Inter.get("Button.Start")) || text.equals(Inter.get("Slsk.Connect"));
+    }
+
+    Slsk getSoulseek() {
+        return soulseek;
+    }
+
+    String getNotConnectedMessage() {
+        return Inter.get(options != null && SlskdClient.isExternal(options)
+                ? "Slsk.NotConnected.External" : "Slsk.NotConnected.Managed");
     }
 
     private void appendText(String text) {
@@ -753,7 +781,11 @@ public class PanelSlsk extends javax.swing.JPanel {
     }//GEN-LAST:event_jTableResultsMousePressed
 
     private void jButtonSlskOptionsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSlskOptionsActionPerformed
-        DialogSlskOption.main(parent);
+        DialogSlskOption.main(parent, () -> {
+            if (readOptions() && isStopped()) {
+                updateMode();
+            }
+        });
     }//GEN-LAST:event_jButtonSlskOptionsActionPerformed
 
     private void displaySearchFiles() {
@@ -808,7 +840,7 @@ public class PanelSlsk extends javax.swing.JPanel {
             //Start download
             soulseek.download(searchResponse);
         } else {
-            Popup.warning("You must connect first!");
+            Popup.warning(getNotConnectedMessage());
         }
     }
 

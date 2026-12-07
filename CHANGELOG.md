@@ -1,5 +1,9 @@
 # JaMuz change log
 
+## v0.7.7-beta4
+
+- **Soulseek / slskd (beta)**: clearer options with an explicit choice between "Managed by JaMuz (Docker)" and "External slskd (already running)". In external mode the panel shows Connect/Disconnect, and searches and downloads use the panel connection, with a clear message when not connected.
+
 ## v0.7.7-beta3
 
 - **Update checker**: report GitHub and download errors instead of remaining stuck; keep the interface responsive and offer the update after extraction and verification.

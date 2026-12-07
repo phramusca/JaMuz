@@ -100,13 +100,8 @@ public class DialogSlsk extends javax.swing.JDialog {
         columnModelDownload.setColumnVisible(columnDate, false);
         columnModelDownload.setColumnVisible(column, false);
         
-        try {
-            soulseek = new Slsk();
-            startSoulseekSearch();
-        } catch (IOException | SlskdClient.ServerException ex) {
-            Popup.error(ex);
-        }
         this.panelSlsk = panelSlsk;
+        startSoulseekSearch();
     }
     
     private TableColumn setColumn(TableColumnModel columnModel, int index, int width) {
@@ -298,6 +293,7 @@ public class DialogSlsk extends javax.swing.JDialog {
         new Thread() {
             @Override
             public void run() {
+                soulseek = panelSlsk.getSoulseek();
                 if (soulseek != null) {
                     try {
                         enableRowSorter(false);
@@ -329,7 +325,7 @@ public class DialogSlsk extends javax.swing.JDialog {
                         enableSearch(true);
                     }
                 } else {
-                    Popup.warning("You are not connected.");
+                    Popup.warning(panelSlsk.getNotConnectedMessage());
                 }
             }
         }.start();
