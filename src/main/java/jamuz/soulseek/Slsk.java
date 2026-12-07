@@ -63,6 +63,11 @@ public class Slsk {
         allowedExtensions = extensions != null ? Arrays.asList(extensions.split(",")) : new ArrayList<>();
     }
 
+    Slsk(SlskdClient slskdClient, List<String> allowedExtensions) {
+        this.slskdClient = slskdClient;
+        this.allowedExtensions = allowedExtensions;
+    }
+
     public List<SlskdSearchResponse> search(String query, ICallBackSearch callBackSearch) {
         try {
             SlskdSearchResult search = slskdClient.search(query);

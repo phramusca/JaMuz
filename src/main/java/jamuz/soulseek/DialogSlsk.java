@@ -16,6 +16,7 @@
  */
 package jamuz.soulseek;
 
+import jamuz.Jamuz;
 import jamuz.gui.swing.ProgressCellRender;
 import jamuz.gui.swing.TableColumnModel;
 import jamuz.utils.Popup;
@@ -24,10 +25,13 @@ import java.awt.Point;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowSorter;
 import javax.swing.SortOrder;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 
@@ -293,38 +297,61 @@ public class DialogSlsk extends javax.swing.JDialog {
     }//GEN-LAST:event_jTableResultsMousePressed
 
     private void startSoulseekSearch() {
-        new Thread() {
+        if (soulseek == null) {
+            Popup.warning("You are not connected.");
+            return;
+        }
+        enableRowSorter(false);
+        enableSearch(false);
+        jButtonAddToDownloads.setEnabled(false);
+        tableModelResults.clear();
+        tableModelDownload.clear();
+        setProgress("Searching...");
+        String query = jTextFieldQuery.getText();
+        new SwingWorker<List<SlskdSearchResponse>, SlskdSearchResult>() {
             @Override
-            public void run() {
-                if (soulseek != null) {
-                    enableRowSorter(false);
-                    enableSearch(false);
-                    jButtonAddToDownloads.setEnabled(false);
-                    tableModelResults.clear();
-                    tableModelDownload.clear();
-                    setProgress("Searching...");
+            protected List<SlskdSearchResponse> doInBackground() {
+                return soulseek.search(query, this::publish);
+            }
 
-                    List<SlskdSearchResponse> searchResponses = soulseek.search(jTextFieldQuery.getText(), (SlskdSearchResult search) -> {
-                        setProgress(search.state() + " -- Found " + search.fileCount() + " file(s), " + search.responseCount() + " response(s).");
-                    });
-                    if (searchResponses != null) {
-                        if (!searchResponses.isEmpty()) {
-                            for (SlskdSearchResponse slskdSearchResponse : searchResponses) {
-                                tableModelResults.addRow(slskdSearchResponse);
-                            }
-                            enableRowSorter(true);
-                            displaySearchFiles();
-                            jButtonAddToDownloads.setEnabled(true);
-                        } else {
-                            setProgress("No results!");
+            @Override
+            protected void process(List<SlskdSearchResult> updates) {
+                SlskdSearchResult search = updates.get(updates.size() - 1);
+                DialogSlsk.this.setProgress(search.state() + " -- Found " + search.fileCount() + " file(s), " + search.responseCount() + " response(s).");
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    List<SlskdSearchResponse> searchResponses = get();
+                    if (searchResponses == null) {
+                        DialogSlsk.this.setProgress("Search failed. See logs.");
+                    } else if (searchResponses.isEmpty()) {
+                        DialogSlsk.this.setProgress("No results!");
+                    } else {
+                        for (SlskdSearchResponse response : searchResponses) {
+                            tableModelResults.addRow(response);
                         }
+                        enableRowSorter(true);
+                        displaySearchFiles();
+                        jButtonAddToDownloads.setEnabled(true);
+                        DialogSlsk.this.setProgress("Found " + searchResponses.size() + " result(s).");
                     }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    Jamuz.getLogger().log(Level.WARNING, "Soulseek search interrupted: " + query, ex);
+                    DialogSlsk.this.setProgress("Search interrupted. See logs.");
+                } catch (ExecutionException ex) {
+                    Jamuz.getLogger().log(Level.SEVERE, "Soulseek search failed: " + query, ex.getCause());
+                    DialogSlsk.this.setProgress("Search failed. See logs.");
+                } catch (RuntimeException ex) {
+                    Jamuz.getLogger().log(Level.SEVERE, "Could not display Soulseek search: " + query, ex);
+                    DialogSlsk.this.setProgress("Search failed. See logs.");
+                } finally {
                     enableSearch(true);
-                } else {
-                    Popup.warning("You are not connected.");
                 }
             }
-        }.start();
+        }.execute();
     }
 
     public void setProgress(String msg) {

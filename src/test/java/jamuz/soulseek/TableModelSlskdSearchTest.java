@@ -58,7 +58,7 @@ class TableModelSlskdSearchTest {
         when(mockResponse.getSize()).thenReturn(1024.0);
         when(mockResponse.getUploadSpeed()).thenReturn(100.0);
         when(mockResponse.hasFreeUploadSlot()).thenReturn(true);
-        when(mockResponse.getQueueLength()).thenReturn(5);
+        when(mockResponse.getQueueLength()).thenReturn(5L);
         when(mockResponse.getUsername()).thenReturn("user");
         when(mockResponse.getPath()).thenReturn("/path/to/file");
         ProgressBar progressBar = new ProgressBar();
@@ -75,7 +75,7 @@ class TableModelSlskdSearchTest {
         assertEquals(1024.0, tableModel.getValueAt(0, 5));
         assertEquals(100.0, tableModel.getValueAt(0, 6));
         assertEquals(true, tableModel.getValueAt(0, 7));
-        assertEquals(5, tableModel.getValueAt(0, 8));
+        assertEquals(5L, tableModel.getValueAt(0, 8));
         assertEquals("user", tableModel.getValueAt(0, 9));
         assertEquals("/path/to/file", tableModel.getValueAt(0, 10));
         assertEquals(progressBar, tableModel.getValueAt(0, 11));

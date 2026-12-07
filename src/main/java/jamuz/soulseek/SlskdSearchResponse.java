@@ -34,7 +34,7 @@ public class SlskdSearchResponse {
 	private boolean hasFreeUploadSlot;
 	private int lockedFileCount;
 	private List<SlskdSearchFile> lockedFiles;
-	private int queueLength;
+	private long queueLength;
 	private int token;
 	private double uploadSpeed;
 	private String username;
@@ -42,8 +42,8 @@ public class SlskdSearchResponse {
 	private boolean completed;
 	private String searchText;
 	private boolean queued;
-	private final ProgressBar progressBar;
-	private TableModelSlskdDownload tableModelDownload;
+	private final transient ProgressBar progressBar;
+	private transient TableModelSlskdDownload tableModelDownload;
 
 	public SlskdSearchResponse() {
 		this.fileCount = 0;
@@ -106,11 +106,11 @@ public class SlskdSearchResponse {
 		this.lockedFiles = lockedFiles;
 	}
 
-	public int getQueueLength() {
+	public long getQueueLength() {
 		return queueLength;
 	}
 
-	public void setQueueLength(int queueLength) {
+	public void setQueueLength(long queueLength) {
 		this.queueLength = queueLength;
 	}
 

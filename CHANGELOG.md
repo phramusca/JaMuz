@@ -1,8 +1,9 @@
 # JaMuz change log
 
-## Unreleased
+## v0.7.7-beta3
 
 - **Update checker**: report GitHub and download errors instead of remaining stuck; keep the interface responsive and offer the update after extraction and verification.
+- **Soulseek**: fix search responses failing to load on modern Java, report search errors, and support files larger than 2 GiB.
 
 ## v0.7.7-beta2
 

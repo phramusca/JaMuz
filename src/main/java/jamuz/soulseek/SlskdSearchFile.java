@@ -28,7 +28,7 @@ import org.apache.commons.io.FilenameUtils;
  */
 public class SlskdSearchFile {
 	public String filename;
-	public int size;
+	public long size;
 	public int bitDepth;
 	public int bitRate;
 	public int code;
@@ -40,7 +40,7 @@ public class SlskdSearchFile {
 
     public String id;
     public String direction = "null";
-    public int startOffset;
+    public long startOffset;
 	public String state = "null";
 	public String requestedAt = "null";
 	public String enqueuedAt = "null";
@@ -50,8 +50,8 @@ public class SlskdSearchFile {
     public double percentComplete;
 	public double averageSpeed;
 	private transient ProgressBar progressBar = new ProgressBar();
-    public int bytesTransferred;
-    public int bytesRemaining;
+    public long bytesTransferred;
+    public long bytesRemaining;
     public String elapsedTime = "null";
     public String remainingTime = "null";
 
@@ -62,7 +62,7 @@ public class SlskdSearchFile {
         this.progressBar.setString(state);
     }
 
-    public SlskdSearchFile(String filename, int bitRate, int length, int size) {
+    public SlskdSearchFile(String filename, int bitRate, int length, long size) {
         this.filename = filename;
         this.bitRate = bitRate;
         this.length = length;
@@ -95,11 +95,11 @@ public class SlskdSearchFile {
         this.length = length;
     }
 
-    public int getSize() {
+    public long getSize() {
         return size;
     }
 
-    public void setSize(int size) {
+    public void setSize(long size) {
         this.size = size;
     }
 

@@ -22,20 +22,20 @@ package jamuz.soulseek;
  */
 public class SlskdDownloadFile {
 	public String filename="null";
-	public int size;
+	public long size;
 	
 	public String id="null";
 	public String username="null";
 	public String direction="null";
-	public int startOffset;
+	public long startOffset;
 	public String state="null";
 	public String requestedAt="null";
 	public String enqueuedAt="null";
 	public String startedAt="null";
 	public String endedAt="null";
-	public int bytesTransferred;
+	public long bytesTransferred;
 	public double averageSpeed;
-	public int bytesRemaining;
+	public long bytesRemaining;
 	public String elapsedTime="null";
 	public double percentComplete;
 	public String remainingTime="null";
