@@ -46,6 +46,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.DefaultListModel;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import org.apache.commons.io.FileUtils;
 
 /**
@@ -61,6 +62,7 @@ public class PanelOptions extends javax.swing.JPanel {
 	private Frame parent;
 	private final ProgressBar progressBarVersionCheck;
 	private AppVersionCheck versionCheck;
+	private boolean updateReady;
 
 	/**
 	 * Creates new form PanelOptions
@@ -87,67 +89,79 @@ public class PanelOptions extends javax.swing.JPanel {
 		versionCheck = new AppVersionCheck(new ICallBackVersionCheck() {
 			@Override
 			public void onNewVersion(AppVersion appVersion) {
-				progressBarVersionCheck.reset();
-				jLabelVersionCheck.setText("<html><a href='#'>"
-						+ appVersion.toString()
-						+ "<BR/>A new version is available! Click to update.</a></html>");
-				enableVersionCheck(true);
+				SwingUtilities.invokeLater(() -> {
+					updateReady = true;
+					progressBarVersionCheck.reset();
+					jLabelVersionCheck.setText("<html><a href='#'>"
+							+ appVersion.toString()
+							+ "<BR/>A new version is available! Click to update.</a></html>");
+					enableVersionCheck(true);
+				});
 			}
 
 			@Override
 			public void onCheck(AppVersion appVersion, String msg) {
-				jLabelVersionCheck.setText("<html>"
+				SwingUtilities.invokeLater(() -> jLabelVersionCheck.setText("<html>"
 						+ appVersion.toString()
-						+ "<BR/>" + msg + "</html>");
+						+ "<BR/>" + msg + "</html>"));
 			}
 
 			@Override
 			public void onCheckResult(AppVersion appVersion, String msg) {
-				jLabelVersionCheck.setText("<html>"
-						+ appVersion.toString()
-						+ "<BR/>" + msg + "</html>");
-				enableVersionCheck(true);
-				if (!appVersion.isNewVersion()) {
+				SwingUtilities.invokeLater(() -> {
+					updateReady = false;
+					progressBarVersionCheck.reset();
+					jLabelVersionCheck.setText("<html>"
+							+ appVersion.toString()
+							+ "<BR/>" + msg + "</html>");
+					enableVersionCheck(true);
+				});
+				if (AppVersionCheck.UP_TO_DATE.equals(msg)) {
 					File updateCacheFolder = Jamuz.getFile("", "data", "cache", "system", "update");
-					FileUtils.deleteQuietly(updateCacheFolder);
+					if (!FileUtils.deleteQuietly(updateCacheFolder)) {
+						Jamuz.getLogger().warning("Could not remove update cache: " + updateCacheFolder);
+					}
 				}
 			}
 
 			@Override
 			public void onUnzipCount(AppVersion appVersion) {
-				progressBarVersionCheck.setIndeterminate("Counting files in " + appVersion.getAssetFile().getName());
+				SwingUtilities.invokeLater(() -> progressBarVersionCheck.setIndeterminate("Counting files in " + appVersion.getAssetFile().getName()));
 			}
 
 			@Override
 			public void onUnzipStart() {
-				progressBarVersionCheck.setupAsPercentage();
+				SwingUtilities.invokeLater(() -> progressBarVersionCheck.setupAsPercentage());
 			}
 
 			@Override
 			public void onUnzipProgress(AppVersion appVersion, String filename, int percentComplete) {
-				progressBarVersionCheck.progress("Unzipping " + appVersion.getAssetFile().getName() + " (" + filename + ")", percentComplete);
+				SwingUtilities.invokeLater(() -> progressBarVersionCheck.progress("Unzipping " + appVersion.getAssetFile().getName() + " (" + filename + ")", percentComplete));
 			}
 
 			@Override
 			public void onDownloadRequest(AppVersion appVersion) {
-				jLabelVersionCheck.setText(appVersion.toString());
-				progressBarVersionCheck.setIndeterminate("Downloading " + appVersion.getAssetFile().getName());
+				SwingUtilities.invokeLater(() -> {
+					jLabelVersionCheck.setText(appVersion.toString());
+					progressBarVersionCheck.setIndeterminate("Downloading " + appVersion.getAssetFile().getName());
+				});
 			}
 
 			@Override
 			public void onDownloadStart() {
-				progressBarVersionCheck.setupAsPercentage();
+				SwingUtilities.invokeLater(() -> progressBarVersionCheck.setupAsPercentage());
 			}
 
 			@Override
 			public void onDownloadProgress(AppVersion appVersion, int progress) {
-				progressBarVersionCheck.progress("Downloading " + appVersion.getAssetFile().getName(), progress);
+				SwingUtilities.invokeLater(() -> progressBarVersionCheck.progress("Downloading " + appVersion.getAssetFile().getName(), progress));
 			}
 		});
 		startVersionCheck();
 	}
 
 	private void startVersionCheck() {
+		updateReady = false;
 		enableVersionCheck(false);
 		versionCheck.start(jCheckBoxVersionPreRelease.isSelected());
 	}
@@ -914,7 +928,7 @@ public class PanelOptions extends javax.swing.JPanel {
 	private boolean lockUpdate = false;
 
     private void jLabelVersionCheckMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jLabelVersionCheckMouseClicked
-		if (!lockUpdate) {
+		if (!lockUpdate && updateReady) {
 			lockUpdate = true;
 			AppVersion appVersion = this.versionCheck.getAppVersion();
 			if (appVersion.isNewVersion()) {

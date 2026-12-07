@@ -1,5 +1,9 @@
 # JaMuz change log
 
+## Unreleased
+
+- **Update checker**: report GitHub and download errors instead of remaining stuck; keep the interface responsive and offer the update after extraction and verification.
+
 ## v0.7.7-beta2
 
 - **Soulseek / slskd (beta)**: optionally connect to an existing slskd instead of managing a Docker container. In Soulseek options, enable external slskd and enter its web URL, web login credentials (not the Soulseek account), and the local mount of its downloads directory. The instance must already be running, with remote file management enabled; the downloads directory must be mounted locally with the same subfolder structure as slskd uses. JaMuz imports completed downloads from this mount and removes them from slskd after copying. If a file is unavailable, it is not removed. Credentials are stored in plain text in `Slsk.properties`; use HTTPS or a trusted network. Start/Stop connects/disconnects JaMuz without starting or stopping the external instance. Local Docker management remains the default.

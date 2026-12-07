@@ -109,8 +109,7 @@ public class AppVersion {
 
     boolean isUnzippedAssetValid() {
         try (SevenZFile sevenZFile = new SevenZFile(assetFile)) {
-            SevenZArchiveEntry entry;
-            while ((entry = sevenZFile.getNextEntry()) != null) {
+            for (SevenZArchiveEntry entry : sevenZFile.getEntries()) {
                 File entryFile = Jamuz.getFile(entry.getName(), "data", "cache", "system", "update", latestVersion);
                 if (!entry.isDirectory()) {
                     if (!entryFile.exists() || entryFile.length() != entry.getSize()) {
@@ -134,8 +133,7 @@ public class AppVersion {
     private long calculateTotalBytes() throws IOException {
         long totalBytes = 0;
         try (SevenZFile sevenZFile = new SevenZFile(assetFile)) {
-            SevenZArchiveEntry entry;
-            while ((entry = sevenZFile.getNextEntry()) != null) {
+            for (SevenZArchiveEntry entry : sevenZFile.getEntries()) {
                 if (!entry.isDirectory()) {
                     totalBytes += entry.getSize();
                 }
@@ -167,6 +165,7 @@ public class AppVersion {
 
     private long writeFile(ICallBackVersionCheck callBackVersionCheck, long totalBytes, long totalBytesRead, SevenZFile sevenZFile, SevenZArchiveEntry entry, File outputFile) throws IOException {
         createParentDirectories(outputFile);
+        int lastProgress = -1;
         try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {
             byte[] buffer = new byte[8192];
             int bytesRead;
@@ -174,7 +173,10 @@ public class AppVersion {
                 outputStream.write(buffer, 0, bytesRead);
                 totalBytesRead += bytesRead;
                 int progress = (int) ((totalBytesRead * 100) / totalBytes);
-                callBackVersionCheck.onUnzipProgress(this, entry.getName(), progress);
+                if (progress != lastProgress) {
+                    callBackVersionCheck.onUnzipProgress(this, entry.getName(), progress);
+                    lastProgress = progress;
+                }
             }
         }
         return totalBytesRead;
